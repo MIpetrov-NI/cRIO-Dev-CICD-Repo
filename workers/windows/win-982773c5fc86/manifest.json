@@ -1,0 +1,34 @@
+{
+  "schema": 3,
+  "platform": "windows",
+  "version": "win-982773c5fc86",
+  "labview_version": "2026",
+  "labview_bitness": "64",
+  "base_image": "ghcr.io/elijah286/labview-ci-with-containers-labview-base:2026",
+  "base_digest": "sha256:0d9a5f85913654a8f788b24444feea04965aefe4f703ff0c1ca9601316633735",
+  "seed_image": "ghcr.io/elijah286/labview-ci-with-containers-labview-base:2026",
+  "seed_digest": "sha256:0d9a5f85913654a8f788b24444feea04965aefe4f703ff0c1ca9601316633735",
+  "worker_layer": "seed-only-copy",
+  "copied_from_base": true,
+  "image_ref": "ghcr.io/mipetrov-ni/crio-dev-cicd-repo-labview:win-982773c5fc86",
+  "build_date": "2026-12-09T16:41:16Z",
+  "git_sha": "b7e600317ac7a6b4c5f1cabae46a13f597b38154",
+  "dependency_sha": "b7e600317ac7a6b4c5f1cabae46a13f597b38154",
+  "run_url": "https://github.com/MIpetrov-NI/cRIO-Dev-CICD-Repo/actions/runs/48352083161",
+  "vipc": [],
+  "vipm_raw": "",
+  "vipm_inventory": {
+    "status": "unverified",
+    "target_verified": false,
+    "packages": []
+  },
+  "vipm_packages": [],
+  "nipkg_raw": "",
+  "nipkg_inventory": {
+    "source": "nipkg list-installed",
+    "status": "unavailable"
+  },
+  "nipkg_packages": [],
+  "dpkg_raw": "",
+  "dpkg_packages": []
+}
