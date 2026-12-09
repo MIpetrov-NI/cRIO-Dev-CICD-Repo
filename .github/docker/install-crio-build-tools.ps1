@@ -1,3 +1,9 @@
+param(
+    [ValidateSet('both', 'fpga', 'vivado')]
+    [string]$PackageSet = 'both',
+    [string]$LogDirectory
+)
+
 $ErrorActionPreference = 'Stop'
 
 function Invoke-Nipkg {
@@ -8,23 +14,59 @@ function Invoke-Nipkg {
 }
 
 $packages = @(
-    @{ Id = 'ni-labview-2026-fpga-module'; Version = '26.1.0.49421-0+f269'; Feed = 'ni-l/ni-labview-2026-fpga-module' }
-    @{ Id = 'ni-vivado-2021.1-cg'; Version = '26.1.0.49239-0+f87'; Feed = 'ni-v/ni-vivado-2021.1-cg' }
+    @{ Set = 'fpga'; Id = 'ni-labview-2026-fpga-module'; Version = '26.1.0.49421-0+f269'; Feed = 'ni-l/ni-labview-2026-fpga-module' }
+    @{ Set = 'vivado'; Id = 'ni-vivado-2021.1-cg'; Version = '26.1.0.49239-0+f87'; Feed = 'ni-v/ni-vivado-2021.1-cg' }
 )
-foreach ($package in $packages) {
-    $feedName = "crio-test-$($package.Id.Replace('.', '-'))"
-    Invoke-Nipkg feed-add "--name=$feedName" "https://download.ni.com/support/nipkg/products/$($package.Feed)/26.1/released"
+if ($PackageSet -ne 'both') {
+    $packages = @($packages | Where-Object { $_.Set -eq $PackageSet })
 }
-Invoke-Nipkg update
-$pins = $packages | ForEach-Object { "$($_.Id):windows_x64=$($_.Version)" }
-Invoke-Nipkg install --accept-eulas -y @pins
 
-$installed = Invoke-Nipkg list-installed
-foreach ($package in $packages) {
-    $id = [regex]::Escape($package.Id)
-    $version = [regex]::Escape($package.Version)
-    if (-not ($installed -cmatch "^$id`t$version`twindows_x64(?:`t|$)")) {
-        throw "Installed inventory is missing $($package.Id) $($package.Version) (windows_x64)."
+$installOptions = @('--accept-eulas', '-y')
+if ($LogDirectory) {
+    $logStart = [DateTime]::UtcNow
+    $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer'
+    if (-not (Test-Path -LiteralPath $policy)) {
+        New-Item -Path $policy -Force | Out-Null
     }
-    Write-Host "Verified $($package.Id) $($package.Version) (windows_x64)."
+    New-ItemProperty -Path $policy -Name Logging -Value 'voicewarmupx' -PropertyType String -Force | Out-Null
+    $installOptions += '--verbose'
+}
+
+try {
+    foreach ($package in $packages) {
+        $feedName = "crio-test-$($package.Id.Replace('.', '-'))"
+        Invoke-Nipkg feed-add "--name=$feedName" "https://download.ni.com/support/nipkg/products/$($package.Feed)/26.1/released"
+    }
+    Invoke-Nipkg update
+    $pins = @($packages | ForEach-Object { "$($_.Id):windows_x64=$($_.Version)" })
+    Invoke-Nipkg install @installOptions @pins
+
+    $installed = Invoke-Nipkg list-installed
+    foreach ($package in $packages) {
+        $id = [regex]::Escape($package.Id)
+        $version = [regex]::Escape($package.Version)
+        if (-not ($installed -cmatch "^$id`t$version`twindows_x64(?:`t|$)")) {
+            throw "Installed inventory is missing $($package.Id) $($package.Version) (windows_x64)."
+        }
+        Write-Host "Verified $($package.Id) $($package.Version) (windows_x64)."
+    }
+} finally {
+    if ($LogDirectory) {
+        $sources = @(
+            @{ Path = "$env:LOCALAPPDATA\National Instruments\NI Package Manager\Logs"; Filter = '*.txt'; Name = 'nipm-user' }
+            @{ Path = "$env:ProgramData\National Instruments\NI Package Manager\Settings\NIPkgLogs"; Filter = '*.txt'; Name = 'nipm-system' }
+            @{ Path = $env:TEMP; Filter = 'MSI*.log'; Name = 'msi-user' }
+            @{ Path = "$env:SystemRoot\Temp"; Filter = 'MSI*.log'; Name = 'msi-system' }
+        )
+        foreach ($source in $sources) {
+            if (-not (Test-Path -LiteralPath $source.Path -PathType Container)) { continue }
+            $files = @(Get-ChildItem -LiteralPath $source.Path -Filter $source.Filter -File |
+                Where-Object { $_.LastWriteTimeUtc -ge $logStart })
+            if ($files.Count) {
+                $destination = Join-Path $LogDirectory $source.Name
+                New-Item -Path $destination -ItemType Directory -Force | Out-Null
+                $files | Copy-Item -Destination $destination
+            }
+        }
+    }
 }

@@ -2,6 +2,11 @@ name: Test cRIO FPGA Build in Windows Container
 
 on:
   workflow_dispatch:
+    inputs:
+      diagnose_installs:
+        description: 'Install FPGA Module and Vivado separately and collect installer logs; skip compilation'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,7 +32,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Bake and verify FPGA and Vivado packages
+      - name: Pull the existing Windows worker
         shell: pwsh
         env:
           IMAGE_OVERRIDE: ${{ vars.LABVIEW_IMAGE_NAME }}
@@ -38,11 +43,43 @@ jobs:
           $base = "ghcr.io/$owner/${name}:latest".ToLowerInvariant()
           docker pull $base
           if ($LASTEXITCODE -ne 0) { throw "Could not pull the existing Windows worker: $base" }
-          docker build -m 8GB --build-arg "WINDOWS_WORKER_IMAGE=$base" `
+          $imageId = docker image inspect --format '{{.Id}}' $base
+          if ($LASTEXITCODE -ne 0) { throw "Could not inspect the pulled Windows worker: $base" }
+          "CRIO_BASE_IMAGE=$base" >> $env:GITHUB_ENV
+          "CRIO_BASE_ID=$imageId" >> $env:GITHUB_ENV
+
+      - name: Diagnose FPGA Module and Vivado in separate containers
+        if: inputs.diagnose_installs
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $source = Join-Path $env:GITHUB_WORKSPACE '.github\docker'
+          $failed = @()
+          foreach ($package in 'fpga', 'vivado') {
+            $logs = New-Item -ItemType Directory -Force "ci-out\crio-test\$package"
+            "Base image: $env:CRIO_BASE_IMAGE ($env:CRIO_BASE_ID)" | Set-Content (Join-Path $logs.FullName 'base-image.txt')
+            docker run --rm -m 8GB `
+              --mount "type=bind,source=$source,target=C:\crio-scripts,readonly" `
+              --mount "type=bind,source=$($logs.FullName),target=C:\install-logs" `
+              $env:CRIO_BASE_ID powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass `
+              -File C:\crio-scripts\install-crio-build-tools.ps1 -PackageSet $package -LogDirectory C:\install-logs 2>&1 |
+              Tee-Object -FilePath (Join-Path $logs.FullName 'install-console.txt')
+            $exitCode = $LASTEXITCODE
+            "Container exit code: $exitCode" | Set-Content (Join-Path $logs.FullName 'result.txt')
+            if ($exitCode -ne 0) { $failed += $package }
+          }
+          if ($failed.Count) { throw "Installer diagnostics failed for: $($failed -join ', '). See the uploaded logs." }
+
+      - name: Bake and verify FPGA and Vivado packages
+        if: "!inputs.diagnose_installs"
+        shell: pwsh
+        run: |
+          docker build -m 8GB --build-arg "WINDOWS_WORKER_IMAGE=$env:CRIO_BASE_IMAGE" `
             --file .github/docker/crio-build-test.Dockerfile --tag crio-build-test .github/docker
           if ($LASTEXITCODE -ne 0) { throw 'Experimental cRIO worker bake failed.' }
 
       - name: Compile Fpga.Main and check for a fresh bitfile
+        if: "!inputs.diagnose_installs"
         shell: pwsh
         run: |
           $bitfile = 'Source\FPGA Bitfiles\Fpga.Main.Bitfile.lvbitx'

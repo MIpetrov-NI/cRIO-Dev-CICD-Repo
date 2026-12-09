@@ -14,3 +14,5 @@ In GitHub Actions, manually run [Test cRIO FPGA Build in Windows Container](.git
 The experimental image installs and verifies the FPGA Module and Vivado pins from [LV Project.dragon](./Source/LV%20Project.dragon) directly using NIPM. It does not install the Real-Time Module, whose NI-VISA dependency failed to install in the container. Keep the FPGA and Vivado pins in the [test installer](.github/docker/install-crio-build-tools.ps1) in sync with the manifest. This does not enable NIPM entries in regular worker builds.
 
 The workflow attempts a fresh `Fpga.Main` compilation and uploads the build report and any verified new bitfile. It does not test an RT build. License availability and CompactRIO target support on the starting worker can still affect the result.
+
+For installer diagnostics, enable `diagnose_installs` when dispatching the workflow. It installs the FPGA Module and Vivado in separate disposable containers from the same worker image. It skips compilation and uploads separate console, NIPM, and available verbose MSI logs, including when an install fails.
