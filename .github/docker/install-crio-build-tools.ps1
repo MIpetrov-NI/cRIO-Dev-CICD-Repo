@@ -13,7 +13,8 @@ $packages = @(
     @{ Id = 'ni-vivado-2021.1-cg'; Version = '26.1.0.49239-0+f87'; Feed = 'ni-v/ni-vivado-2021.1-cg' }
 )
 foreach ($package in $packages) {
-    Invoke-Nipkg feed-add "--name=crio-test-$($package.Id)" "https://download.ni.com/support/nipkg/products/$($package.Feed)/26.1/released"
+    $feedName = "crio-test-$($package.Id.Replace('.', '-'))"
+    Invoke-Nipkg feed-add "--name=$feedName" "https://download.ni.com/support/nipkg/products/$($package.Feed)/26.1/released"
 }
 Invoke-Nipkg update
 $pins = $packages | ForEach-Object { "$($_.Id):windows_x64=$($_.Version)" }
