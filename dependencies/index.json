@@ -1,8 +1,62 @@
 {
   "schema": 1,
   "repo": "MIpetrov-NI/cRIO-Dev-CICD-Repo",
-  "sha": "58e52c537b1ab0f6eda5c9d561de40b5fe13e72e",
+  "sha": "ae76ddb0d561b2fb2b960c7bf2a551479288504f",
   "revisions": [
+    {
+      "sha": "ae76ddb0d561b2fb2b960c7bf2a551479288504f",
+      "short": "ae76ddb",
+      "message": "Bake the FPGA Module into the Windows CI worker",
+      "author": "MIpetrov-NI",
+      "date": "2026-12-09T22:54:34Z",
+      "project": false,
+      "dep_only": false
+    },
+    {
+      "sha": "810b6c37a6ac3e8c506d9703270cb977abda7520",
+      "short": "810b6c3",
+      "message": "Fix PowerShell invocation in the cRIO image bake",
+      "author": "MIpetrov-NI",
+      "date": "2026-12-09T22:19:06Z",
+      "project": false,
+      "dep_only": false
+    },
+    {
+      "sha": "25375fb6af881c1370ac8caa5bae12eb94d45efb",
+      "short": "25375fb",
+      "message": "Test Mass Compile with only the FPGA Module",
+      "author": "MIpetrov-NI",
+      "date": "2026-12-09T20:59:57Z",
+      "project": false,
+      "dep_only": false
+    },
+    {
+      "sha": "8ae8a9e3394cff3455964fca01dd972df60c3aa3",
+      "short": "8ae8a9e",
+      "message": "Diagnose FPGA and Vivado installs separately",
+      "author": "MIpetrov-NI",
+      "date": "2026-12-09T20:04:57Z",
+      "project": false,
+      "dep_only": false
+    },
+    {
+      "sha": "fcde430d7bd9c15fa370c6dc44fe861275071f39",
+      "short": "fcde430",
+      "message": "Run the cRIO container experiment without the RT Module",
+      "author": "MIpetrov-NI",
+      "date": "2026-12-09T19:19:39Z",
+      "project": false,
+      "dep_only": false
+    },
+    {
+      "sha": "6749def09655eecb9091ac901364874f622e2858",
+      "short": "6749def",
+      "message": "Fix Vivado feed name for cRIO container test",
+      "author": "MIpetrov-NI",
+      "date": "2026-12-09T18:14:22Z",
+      "project": false,
+      "dep_only": false
+    },
     {
       "sha": "58e52c537b1ab0f6eda5c9d561de40b5fe13e72e",
       "short": "58e52c5",
@@ -81,9 +135,15 @@
     "linuxUse": "",
     "actions": {},
     "vipc": [],
-    "dragon": [],
+    "dragon": [
+      {
+        "path": "Source/LV Project.dragon",
+        "monitor": false,
+        "monitorOn": null
+      }
+    ],
     "hasVipcList": false,
-    "hasDragonList": false
+    "hasDragonList": true
   },
   "vipc": [
     {
@@ -210,9 +270,9 @@
   "dragon": {
     "available": true,
     "column": "windows",
-    "ready": false,
-    "health": "unknown",
-    "manifest_version": "win-8c3c429f26a5",
+    "ready": true,
+    "health": "",
+    "manifest_version": "",
     "files": [
       {
         "source_file": "Source/LV Project.dragon",
@@ -229,22 +289,10 @@
             "declared_version": "26.1.0.49421-0+f269",
             "feed_name": "labview-fpga",
             "source_file": "Source/LV Project.dragon",
-            "platform_status": {
-              "windows": {
-                "status": "missing",
-                "installed_version": "",
-                "message": "package not found in Windows worker NIPM package inventory"
-              },
-              "linux": {
-                "status": "unknown",
-                "installed_version": "",
-                "scope": "package-files",
-                "message": "Native/NIPM dependencies are not inventoried by this LVPM worker."
-              }
-            },
-            "status": "missing",
+            "platform_status": {},
+            "status": "unknown",
             "installed_version": "",
-            "message": "Aggregate monitored package evidence: missing, unknown."
+            "message": "No monitored package evidence is available."
           },
           {
             "manager": "nipm",
@@ -252,22 +300,10 @@
             "declared_version": "26.1.3.49152-0+f0",
             "feed_name": "labview-rt",
             "source_file": "Source/LV Project.dragon",
-            "platform_status": {
-              "windows": {
-                "status": "missing",
-                "installed_version": "",
-                "message": "package not found in Windows worker NIPM package inventory"
-              },
-              "linux": {
-                "status": "unknown",
-                "installed_version": "",
-                "scope": "package-files",
-                "message": "Native/NIPM dependencies are not inventoried by this LVPM worker."
-              }
-            },
-            "status": "missing",
+            "platform_status": {},
+            "status": "unknown",
             "installed_version": "",
-            "message": "Aggregate monitored package evidence: missing, unknown."
+            "message": "No monitored package evidence is available."
           },
           {
             "manager": "nipm",
@@ -275,29 +311,14 @@
             "declared_version": "26.1.0.49239-0+f87",
             "feed_name": "vivado",
             "source_file": "Source/LV Project.dragon",
-            "platform_status": {
-              "windows": {
-                "status": "missing",
-                "installed_version": "",
-                "message": "package not found in Windows worker NIPM package inventory"
-              },
-              "linux": {
-                "status": "unknown",
-                "installed_version": "",
-                "scope": "package-files",
-                "message": "Native/NIPM dependencies are not inventoried by this LVPM worker."
-              }
-            },
-            "status": "missing",
+            "platform_status": {},
+            "status": "unknown",
             "installed_version": "",
-            "message": "Aggregate monitored package evidence: missing, unknown."
+            "message": "No monitored package evidence is available."
           }
         ],
-        "monitored": true,
-        "monitorOn": [
-          "windows",
-          "linux"
-        ],
+        "monitored": false,
+        "monitorOn": [],
         "inspection": {
           "status": "parsed",
           "reason": "Declarations parsed by trusted tooling."
@@ -317,22 +338,10 @@
           "Source/LV Project.dragon"
         ],
         "conflict": false,
-        "platform_status": {
-          "linux": {
-            "status": "unknown",
-            "installed_version": "",
-            "scope": "package-files",
-            "message": "Native/NIPM dependencies are not inventoried by this LVPM worker."
-          },
-          "windows": {
-            "status": "missing",
-            "installed_version": "",
-            "message": "package not found in Windows worker NIPM package inventory"
-          }
-        },
-        "status": "missing",
+        "platform_status": {},
+        "status": "unknown",
         "installed_version": "",
-        "message": "Aggregate monitored package evidence: unknown, missing."
+        "message": "No monitored package evidence is available."
       },
       {
         "manager": "nipm",
@@ -346,22 +355,10 @@
           "Source/LV Project.dragon"
         ],
         "conflict": false,
-        "platform_status": {
-          "linux": {
-            "status": "unknown",
-            "installed_version": "",
-            "scope": "package-files",
-            "message": "Native/NIPM dependencies are not inventoried by this LVPM worker."
-          },
-          "windows": {
-            "status": "missing",
-            "installed_version": "",
-            "message": "package not found in Windows worker NIPM package inventory"
-          }
-        },
-        "status": "missing",
+        "platform_status": {},
+        "status": "unknown",
         "installed_version": "",
-        "message": "Aggregate monitored package evidence: unknown, missing."
+        "message": "No monitored package evidence is available."
       },
       {
         "manager": "nipm",
@@ -375,22 +372,10 @@
           "Source/LV Project.dragon"
         ],
         "conflict": false,
-        "platform_status": {
-          "linux": {
-            "status": "unknown",
-            "installed_version": "",
-            "scope": "package-files",
-            "message": "Native/NIPM dependencies are not inventoried by this LVPM worker."
-          },
-          "windows": {
-            "status": "missing",
-            "installed_version": "",
-            "message": "package not found in Windows worker NIPM package inventory"
-          }
-        },
-        "status": "missing",
+        "platform_status": {},
+        "status": "unknown",
         "installed_version": "",
-        "message": "Aggregate monitored package evidence: unknown, missing."
+        "message": "No monitored package evidence is available."
       }
     ],
     "conflicts": []
