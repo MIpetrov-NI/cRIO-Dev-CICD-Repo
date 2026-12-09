@@ -393,6 +393,7 @@ jobs:
           dragon_parser = importlib.util.module_from_spec(parser_spec)
           parser_spec.loader.exec_module(dragon_parser)
           dest = pathlib.Path('.github/labview/vipm'); dest.mkdir(parents=True, exist_ok=True)
+          shutil.copyfile('.github/docker/install-crio-build-tools.ps1', dest / 'install-crio-build-tools.ps1')
           dependency_root = pathlib.Path(os.environ.get('DEPENDENCY_ROOT', '.'))
           cfg = dependency_root / '.github/labview-ci.yml'
           PLATFORM = 'windows'

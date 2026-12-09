@@ -7,6 +7,10 @@
 
 LabVIEW CI runs on every pull request. See the [**CI dashboard**](https://mipetrov-ni.github.io/cRIO-Dev-CICD-Repo/) for build status, VI Analyzer results, VI diffs, and mass-compile reports.
 
+### cRIO FPGA support in the Windows worker
+
+[Build LabVIEW CI Image](.github/workflows/build-labview-image.yml) bakes and verifies the pinned LabVIEW 2026 FPGA Module after installing the normal VIPC dependencies, including STM. Run it in `replace` mode to update the default tags used by dashboard actions; actions pinned to another tag are unchanged. The full [Dragon manifest](./Source/LV%20Project.dragon) remains unselected for worker staging: this bake does not install the RT Module or Vivado, and it does not establish that either project VI compiles.
+
 ### Experimental cRIO container build
 
 In GitHub Actions, manually run [Test cRIO FPGA Build in Windows Container](.github/workflows/test-crio-windows-build.yml). It starts from this repository's existing Windows worker (`:latest`), so use a worker that already includes the STM dependency from [my-app.vipc](./Source/my-app.vipc). The test image exists only for that run; it does not publish or replace any worker tag.

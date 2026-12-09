@@ -3,8 +3,8 @@
 # LabVIEW CI final worker image
 # =============================================================================
 # Starts from the public LCWC base image, then applies only this repository's
-# VIPC/required Dragon layer and worker-version labels. Repositories with neither
-# declaration type can simply tag/push the base image as their own worker.
+# VIPC/required Dragon layer, any staged cRIO FPGA installer, and worker-version
+# labels. Repositories without a dependency layer can use the base image directly.
 # =============================================================================
 ARG LCWC_BASE_IMAGE=ghcr.io/elijah286/labview-ci-with-containers-labview-base:2026
 FROM ${LCWC_BASE_IMAGE}
@@ -43,6 +43,11 @@ RUN $vipcFiles = Get-ChildItem -Path 'C:\vipm' -Filter '*.vipc' -Recurse -ErrorA
       } `
     } else { `
       Write-Host 'No VIPC or Dragon dependencies were provided. Skipping VIPM install hook.' `
+    }
+
+RUN if (Test-Path -LiteralPath 'C:\vipm\install-crio-build-tools.ps1' -PathType Leaf) { `
+      powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File 'C:\vipm\install-crio-build-tools.ps1' -PackageSet fpga; `
+      if ($LASTEXITCODE -ne 0) { throw ('Required cRIO FPGA Module bake failed with exit ' + $LASTEXITCODE) } `
     }
 
 # Stamp the worker version so any consuming CI job can read it back from the

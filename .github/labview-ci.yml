@@ -15,6 +15,10 @@ config:
   labviewVersion: "2026"
   containerRelease: "2026q3"
   os: [windows]
+  container:
+    dragon:
+      - path: Source/LV Project.dragon
+        monitor: false
 activities:
   - dashboard
   - masscompile
