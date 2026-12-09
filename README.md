@@ -16,3 +16,5 @@ The experimental image installs and verifies the FPGA Module and Vivado pins fro
 The workflow attempts a fresh `Fpga.Main` compilation and uploads the build report and any verified new bitfile. It does not test an RT build. License availability and CompactRIO target support on the starting worker can still affect the result.
 
 For installer diagnostics, enable `diagnose_installs` when dispatching the workflow. It installs the FPGA Module and Vivado in separate disposable containers from the same worker image. It skips compilation and uploads separate console, NIPM, and available verbose MSI logs, including when an install fails.
+
+To check whether the FPGA Module fixes the missing FPGA support files, enable `mass_compile_fpga_only` instead. This mode bakes the FPGA Module without requesting Vivado or the RT Module, then runs the same LabVIEW Mass Compile operation as normal CI. Inspect the uploaded report and log for `Fpga.Main.vi` and `Rt.Main.vi`; Mass Compile can report partial success, and this mode does not generate a bitfile or replace the default worker.

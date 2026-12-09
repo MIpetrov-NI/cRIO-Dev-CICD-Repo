@@ -7,6 +7,10 @@ on:
         description: 'Install FPGA Module and Vivado separately and collect installer logs; skip compilation'
         type: boolean
         default: false
+      mass_compile_fpga_only:
+        description: 'Bake only the FPGA Module and rerun Mass Compile; no bitfile build'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,6 +21,11 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 180
     steps:
+      - name: Validate test mode
+        if: inputs.diagnose_installs && inputs.mass_compile_fpga_only
+        shell: pwsh
+        run: throw 'Choose either installer diagnostics or FPGA-only Mass Compile, not both.'
+
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -70,16 +79,31 @@ jobs:
           }
           if ($failed.Count) { throw "Installer diagnostics failed for: $($failed -join ', '). See the uploaded logs." }
 
-      - name: Bake and verify FPGA and Vivado packages
+      - name: Bake and verify selected FPGA packages
         if: "!inputs.diagnose_installs"
         shell: pwsh
+        env:
+          CRIO_PACKAGE_SET: ${{ inputs.mass_compile_fpga_only && 'fpga' || 'both' }}
         run: |
           docker build -m 8GB --build-arg "WINDOWS_WORKER_IMAGE=$env:CRIO_BASE_IMAGE" `
+            --build-arg "CRIO_PACKAGE_SET=$env:CRIO_PACKAGE_SET" `
             --file .github/docker/crio-build-test.Dockerfile --tag crio-build-test .github/docker
           if ($LASTEXITCODE -ne 0) { throw 'Experimental cRIO worker bake failed.' }
 
+      - name: Run Mass Compile with only the FPGA Module added
+        if: inputs.mass_compile_fpga_only
+        shell: pwsh
+        run: |
+          docker run --rm --mount "type=bind,source=$env:GITHUB_WORKSPACE,target=C:\workspace" `
+            -e GITHUB_REPOSITORY -e GITHUB_SHA `
+            crio-build-test powershell -NonInteractive -ExecutionPolicy Bypass `
+            -File 'C:\workspace\.github\labview\masscompile.ps1' `
+            -WorkspaceRoot 'C:\workspace' -ReportDir 'C:\workspace\ci-out\crio-test\masscompile' `
+            -LabVIEWPath 'C:\Program Files\National Instruments\LabVIEW 2026\LabVIEW.exe'
+          if ($LASTEXITCODE -ne 0) { throw "LabVIEW Mass Compile failed (exit $LASTEXITCODE). See the uploaded report." }
+
       - name: Compile Fpga.Main and check for a fresh bitfile
-        if: "!inputs.diagnose_installs"
+        if: "!inputs.diagnose_installs && !inputs.mass_compile_fpga_only"
         shell: pwsh
         run: |
           $bitfile = 'Source\FPGA Bitfiles\Fpga.Main.Bitfile.lvbitx'
