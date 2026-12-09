@@ -1,0 +1,6 @@
+# escape=`
+ARG WINDOWS_WORKER_IMAGE
+FROM ${WINDOWS_WORKER_IMAGE}
+
+COPY install-crio-build-tools.ps1 C:/install-crio-build-tools.ps1
+RUN powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\install-crio-build-tools.ps1

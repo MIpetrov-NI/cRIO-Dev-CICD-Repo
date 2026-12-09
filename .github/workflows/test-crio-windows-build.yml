@@ -1,0 +1,76 @@
+name: Test cRIO FPGA Build in Windows Container
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  crio-build-test:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Ensure Docker daemon is running
+        shell: powershell
+        run: ./.github/labview/ensure-docker.ps1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Bake and verify RT, FPGA, and Vivado packages
+        shell: pwsh
+        env:
+          IMAGE_OVERRIDE: ${{ vars.LABVIEW_IMAGE_NAME }}
+        run: |
+          $owner, $repo = $env:GITHUB_REPOSITORY -split '/', 2
+          $name = $env:IMAGE_OVERRIDE
+          if (-not $name) { $name = "$repo-labview" }
+          $base = "ghcr.io/$owner/${name}:latest".ToLowerInvariant()
+          docker pull $base
+          if ($LASTEXITCODE -ne 0) { throw "Could not pull the existing Windows worker: $base" }
+          docker build -m 8GB --build-arg "WINDOWS_WORKER_IMAGE=$base" `
+            --file .github/docker/crio-build-test.Dockerfile --tag crio-build-test .github/docker
+          if ($LASTEXITCODE -ne 0) { throw 'Experimental cRIO worker bake failed.' }
+
+      - name: Compile Fpga.Main and check for a fresh bitfile
+        shell: pwsh
+        run: |
+          $bitfile = 'Source\FPGA Bitfiles\Fpga.Main.Bitfile.lvbitx'
+          Move-Item -LiteralPath $bitfile -Destination (Join-Path $env:RUNNER_TEMP 'Fpga.Main.baseline.lvbitx')
+          docker run --rm --mount "type=bind,source=$env:GITHUB_WORKSPACE,target=C:\workspace" `
+            -e GITHUB_REPOSITORY -e GITHUB_SHA -e GITHUB_REF `
+            crio-build-test powershell -NonInteractive -ExecutionPolicy Bypass `
+            -File 'C:\workspace\.github\labview\build-binaries.ps1' `
+            -WorkspaceRoot 'C:\workspace' -ReportDir 'C:\workspace\ci-out\crio-test' `
+            -LabVIEWPath 'C:\Program Files\National Instruments\LabVIEW 2026\LabVIEW.exe'
+          if ($LASTEXITCODE -ne 0) { throw "LabVIEW build runner failed (exit $LASTEXITCODE)." }
+
+          $report = Get-Content 'ci-out\crio-test\summary.json' -Raw | ConvertFrom-Json
+          $fpga = @($report.specs | Where-Object {
+            $_.project -eq 'Source\MyProject.lvproj' -and $_.target -eq 'FPGA Target' -and $_.name -eq 'Fpga.Main'
+          })
+          if ($fpga.Count -ne 1 -or $fpga[0].status -ne 'built') {
+            throw 'Fpga.Main did not build successfully. See the uploaded build log.'
+          }
+          if (-not (Test-Path -LiteralPath $bitfile -PathType Leaf) -or (Get-Item -LiteralPath $bitfile).Length -eq 0) {
+            throw 'Fpga.Main did not produce a new bitfile at the configured destination.'
+          }
+          Copy-Item -LiteralPath $bitfile -Destination 'ci-out\crio-test'
+
+      - name: Upload cRIO build results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: crio-windows-build-test
+          path: ci-out/crio-test/
+          if-no-files-found: ignore
