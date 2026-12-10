@@ -1,7 +1,7 @@
 {
-  "version": "win-8c3c429f26a5",
+  "version": "win-72bd1f364063",
   "platform": "windows",
-  "manifest_url": "https://mipetrov-ni.github.io/cRIO-Dev-CICD-Repo/workers/windows/win-8c3c429f26a5/manifest.html",
-  "build_date": "2026-12-09T17:57:25Z",
-  "git_sha": "b7e600317ac7a6b4c5f1cabae46a13f597b38154"
+  "manifest_url": "https://mipetrov-ni.github.io/cRIO-Dev-CICD-Repo/workers/windows/win-72bd1f364063/manifest.html",
+  "build_date": "2026-12-10T00:06:19Z",
+  "git_sha": "ae76ddb0d561b2fb2b960c7bf2a551479288504f"
 }
