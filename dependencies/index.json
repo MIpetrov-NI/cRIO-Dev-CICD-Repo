@@ -543,6 +543,14 @@
           "version": "26.5.0.49246-0+f94"
         },
         {
+          "name": "ni-compile-farm-client",
+          "version": "26.1.0.49237-0+f85"
+        },
+        {
+          "name": "ni-compile-farm-errors",
+          "version": "26.1.0.49235-0+f83"
+        },
+        {
           "name": "ni-curl",
           "version": "26.5.0.49176-0+f24"
         },
@@ -699,6 +707,14 @@
           "version": "26.5.0.49176-0+f24"
         },
         {
+          "name": "ni-fpga-errorcodes",
+          "version": "26.1.0.49414-0+f262"
+        },
+        {
+          "name": "ni-fpga-errorcodes-x86",
+          "version": "26.1.0.49414-0+f262"
+        },
+        {
           "name": "ni-help-assistant",
           "version": "2.2.0.49154-0+f2"
         },
@@ -729,6 +745,58 @@
         {
           "name": "ni-labview-2026-executable",
           "version": "26.3.0.49792-0+f640"
+        },
+        {
+          "name": "ni-labview-2026-fpga-module",
+          "version": "26.1.0.49421-0+f269"
+        },
+        {
+          "name": "ni-labview-2026-fpga-module-analysis",
+          "version": "26.1.0.49419-0+f267"
+        },
+        {
+          "name": "ni-labview-2026-fpga-module-digital-designs",
+          "version": "26.1.0.49418-0+f266"
+        },
+        {
+          "name": "ni-labview-2026-fpga-module-dmaport-comm",
+          "version": "26.1.0.49419-0+f267"
+        },
+        {
+          "name": "ni-labview-2026-fpga-module-docs",
+          "version": "26.1.0.49421-0+f269"
+        },
+        {
+          "name": "ni-labview-2026-fpga-module-dragon-comm",
+          "version": "26.1.0.49419-0+f267"
+        },
+        {
+          "name": "ni-labview-2026-fpga-module-fixed-point-math",
+          "version": "26.1.0.49421-0+f269"
+        },
+        {
+          "name": "ni-labview-2026-fpga-module-host-comm",
+          "version": "26.1.0.49421-0+f269"
+        },
+        {
+          "name": "ni-labview-2026-fpga-module-ipin",
+          "version": "26.1.0.49415-0+f263"
+        },
+        {
+          "name": "ni-labview-2026-fpga-module-lic",
+          "version": "26.1.0.49416-0+f264"
+        },
+        {
+          "name": "ni-labview-2026-fpga-module-linear-algebra",
+          "version": "26.1.0.49419-0+f267"
+        },
+        {
+          "name": "ni-labview-2026-fpga-module-pid",
+          "version": "26.1.0.49419-0+f267"
+        },
+        {
+          "name": "ni-labview-2026-fpga-module-umber-comm",
+          "version": "26.1.0.49419-0+f267"
         },
         {
           "name": "ni-labview-2026-help-en",
@@ -793,6 +861,10 @@
         {
           "name": "ni-labview-datafinder-runtime",
           "version": "26.3.0.49232-0+f80"
+        },
+        {
+          "name": "ni-labview-fpga-module-host-comm",
+          "version": "26.1.0.49307-0+f155"
         },
         {
           "name": "ni-labview-max-xml",
@@ -877,6 +949,10 @@
         {
           "name": "ni-lvdfc-offline-manual-en",
           "version": "26.3.0.49232-0+f80"
+        },
+        {
+          "name": "ni-lvfpga-offline-manual-en",
+          "version": "26.1.0.49417-0+f265"
         },
         {
           "name": "ni-lvutf-offline-manual-en",
@@ -1192,7 +1268,7 @@
         }
       ],
       "labview_version": "2026",
-      "version": "win-8c3c429f26a5"
+      "version": "win-72bd1f364063"
     },
     {
       "key": "linux",
