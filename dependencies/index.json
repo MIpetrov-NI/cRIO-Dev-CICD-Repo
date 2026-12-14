@@ -1,8 +1,35 @@
 {
   "schema": 1,
   "repo": "MIpetrov-NI/cRIO-Dev-CICD-Repo",
-  "sha": "ae76ddb0d561b2fb2b960c7bf2a551479288504f",
+  "sha": "6f04248b04decb6e77a2952f6009464936038eb8",
   "revisions": [
+    {
+      "sha": "6f04248b04decb6e77a2952f6009464936038eb8",
+      "short": "6f04248",
+      "message": "Test Mass Compile with FPGA and the RT build subset",
+      "author": "MIpetrov-NI",
+      "date": "2026-12-14T18:34:29Z",
+      "project": false,
+      "dep_only": false
+    },
+    {
+      "sha": "a69f2451f417268d0a6971e8331f01ad98c30d24",
+      "short": "a69f245",
+      "message": "Probe a minimal LabVIEW RT install in the Windows container",
+      "author": "MIpetrov-NI",
+      "date": "2026-12-14T18:05:48Z",
+      "project": false,
+      "dep_only": false
+    },
+    {
+      "sha": "10b314f71a89da56fe77bfef781f1d2c97a8bc72",
+      "short": "10b314f",
+      "message": "Probe the LabVIEW RT Module in the Windows cRIO container",
+      "author": "MIpetrov-NI",
+      "date": "2026-12-14T16:54:53Z",
+      "project": false,
+      "dep_only": false
+    },
     {
       "sha": "ae76ddb0d561b2fb2b960c7bf2a551479288504f",
       "short": "ae76ddb",

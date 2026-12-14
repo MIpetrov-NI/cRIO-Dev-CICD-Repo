@@ -281,7 +281,7 @@
   <script>
   (function(){
     var RT = {"masscompile": {"label": "Mass Compile", "platforms": {"windows": {"wf": "masscompile-windows-container.yml", "inputs": {"commit_sha": "{sha}"}}}}, "vi-analyzer": {"label": "VI Analyzer", "platforms": {"windows": {"wf": "run-vi-analyzer-windows-container.yml", "inputs": {"commit_sha": "{sha}"}}}}, "vidiff": {"label": "VIDiff", "platforms": {"windows": {"wf": "vidiff-windows-container.yml", "inputs": {"head_sha": "{sha}", "base_sha": "{parent}"}}}}, "snapshots": {"label": "VI Snapshots", "platforms": {"all": {"wf": "vi-snapshots.yml", "inputs": {"mode": "backfill", "shas": "{sha}"}}}}, "snapshots2": {"label": "VI Snapshots", "platforms": {"windows": {"wf": "vi-snapshots-json-windows.yml", "inputs": {"target_sha": "{sha}"}}}}, "unit-tests": {"label": "Unit Tests", "platforms": {"windows": {"wf": "unit-tests-windows-container.yml", "inputs": {"commit_sha": "{sha}"}}}}, "builds": {"label": "Builds", "platforms": {"windows": {"wf": "build-binaries-windows-container.yml", "inputs": {"commit_sha": "{sha}"}}}}, "sbom-generation": {"label": "SBOM Generation", "platforms": {"windows": {"wf": "generate-sbom-windows-container.yml", "inputs": {"commit_sha": "{sha}"}}}}};
-    var RT_TIMING = {"masscompile": {"windows": {"total": 1033.0, "work": 30.1}}, "vi-analyzer": {"windows": {"total": null, "work": null}}, "vidiff": {"windows": {"total": null, "work": null}}, "snapshots2": {"windows": {"total": null, "work": null}}, "unit-tests": {"windows": {"total": null, "work": null}}, "builds": {"windows": {"total": null, "work": null}}, "sbom-generation": {"windows": {"total": null, "work": null}}};
+    var RT_TIMING = {"masscompile": {"windows": {"total": 981.5, "work": 30.1}}, "vi-analyzer": {"windows": {"total": null, "work": null}}, "vidiff": {"windows": {"total": null, "work": null}}, "snapshots2": {"windows": {"total": null, "work": null}}, "unit-tests": {"windows": {"total": null, "work": null}}, "builds": {"windows": {"total": null, "work": null}}, "sbom-generation": {"windows": {"total": null, "work": null}}};
     var REPO = "MIpetrov-NI/cRIO-Dev-CICD-Repo";
     var BRANCH = "main";
     var TOK_KEY = "lvci_dispatch_token";
@@ -2126,7 +2126,7 @@
   </script>
   <main class="lvci-main">
   <h1>CI Dashboard — cRIO-Dev-CICD-Repo</h1>
-  <div class="sub">Last updated: 2026-12-14 16:51 UTC &nbsp;|&nbsp; Auto-refreshes every 15 min</div>
+  <div class="sub">Last updated: 2026-12-14 18:50 UTC &nbsp;|&nbsp; Auto-refreshes every 15 min</div>
   <div class="nav">
     <a href="https://github.com/MIpetrov-NI/cRIO-Dev-CICD-Repo">GitHub</a>
     <a href="https://github.com/MIpetrov-NI/cRIO-Dev-CICD-Repo/actions">Actions</a>
@@ -2172,6 +2172,66 @@
       </tr>
     </thead>
     <tbody>
+    <tr data-project="false" data-deponly="false">
+      <td class="cidash-rev">
+        <div class="cidash-rev-wrap">
+          <span class="cidash-avatar" style="background:hsl(298,42%,45%)" title="MIpetrov-NI" aria-hidden="true">M</span>
+          <div class="cidash-rev-body">
+            <div class="cidash-rev-line1"><a href="https://MIpetrov-NI.github.io/cRIO-Dev-CICD-Repo/vi-snapshots/index.html?sha=6f04248b04decb6e77a2952f6009464936038eb8" class="cidash-rev-msg" title="Test Mass Compile with FPGA and the RT build subset">Test Mass Compile with FPGA and the RT build subset</a></div>
+            <div class="cidash-rev-meta"><a href="https://MIpetrov-NI.github.io/cRIO-Dev-CICD-Repo/vi-snapshots/index.html?sha=6f04248b04decb6e77a2952f6009464936038eb8" class="cidash-rev-sha" title="Browse this revision's VIs in the VI Browser">6f04248</a><span class="cidash-rev-dot">&middot;</span>MIpetrov-NI<span class="cidash-rev-dot">&middot;</span>2026-12-14</div>
+          </div>
+        </div>
+      </td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+    </tr>
+
+    <tr data-project="false" data-deponly="false">
+      <td class="cidash-rev">
+        <div class="cidash-rev-wrap">
+          <span class="cidash-avatar" style="background:hsl(298,42%,45%)" title="MIpetrov-NI" aria-hidden="true">M</span>
+          <div class="cidash-rev-body">
+            <div class="cidash-rev-line1"><a href="https://MIpetrov-NI.github.io/cRIO-Dev-CICD-Repo/vi-snapshots/index.html?sha=a69f2451f417268d0a6971e8331f01ad98c30d24" class="cidash-rev-msg" title="Probe a minimal LabVIEW RT install in the Windows container">Probe a minimal LabVIEW RT install in the Windows container</a></div>
+            <div class="cidash-rev-meta"><a href="https://MIpetrov-NI.github.io/cRIO-Dev-CICD-Repo/vi-snapshots/index.html?sha=a69f2451f417268d0a6971e8331f01ad98c30d24" class="cidash-rev-sha" title="Browse this revision's VIs in the VI Browser">a69f245</a><span class="cidash-rev-dot">&middot;</span>MIpetrov-NI<span class="cidash-rev-dot">&middot;</span>2026-12-14</div>
+          </div>
+        </div>
+      </td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+    </tr>
+
+    <tr data-project="false" data-deponly="false">
+      <td class="cidash-rev">
+        <div class="cidash-rev-wrap">
+          <span class="cidash-avatar" style="background:hsl(298,42%,45%)" title="MIpetrov-NI" aria-hidden="true">M</span>
+          <div class="cidash-rev-body">
+            <div class="cidash-rev-line1"><a href="https://MIpetrov-NI.github.io/cRIO-Dev-CICD-Repo/vi-snapshots/index.html?sha=10b314f71a89da56fe77bfef781f1d2c97a8bc72" class="cidash-rev-msg" title="Probe the LabVIEW RT Module in the Windows cRIO container">Probe the LabVIEW RT Module in the Windows cRIO container</a></div>
+            <div class="cidash-rev-meta"><a href="https://MIpetrov-NI.github.io/cRIO-Dev-CICD-Repo/vi-snapshots/index.html?sha=10b314f71a89da56fe77bfef781f1d2c97a8bc72" class="cidash-rev-sha" title="Browse this revision's VIs in the VI Browser">10b314f</a><span class="cidash-rev-dot">&middot;</span>MIpetrov-NI<span class="cidash-rev-dot">&middot;</span>2026-12-14</div>
+          </div>
+        </div>
+      </td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+      <td style="text-align:center;color:var(--fg-muted);font-size:.75em">—</td>
+    </tr>
+
     <tr data-project="false" data-deponly="false">
       <td class="cidash-rev">
         <div class="cidash-rev-wrap">
