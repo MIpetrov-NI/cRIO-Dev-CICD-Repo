@@ -1,8 +1,17 @@
 {
   "schema": 1,
   "repo": "MIpetrov-NI/cRIO-Dev-CICD-Repo",
-  "sha": "6f04248b04decb6e77a2952f6009464936038eb8",
+  "sha": "1f596efee6e3f182fb15b57a06bf8b95823a63d8",
   "revisions": [
+    {
+      "sha": "1f596efee6e3f182fb15b57a06bf8b95823a63d8",
+      "short": "1f596ef",
+      "message": "Reuse pinned cRIO packages already installed on the worker",
+      "author": "MIpetrov-NI",
+      "date": "2026-12-14T18:50:54Z",
+      "project": false,
+      "dep_only": false
+    },
     {
       "sha": "6f04248b04decb6e77a2952f6009464936038eb8",
       "short": "6f04248",
