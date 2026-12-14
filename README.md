@@ -15,6 +15,8 @@ Windows Mass Compile scans only [Source](./Source), not the repository's CI tool
 
 To try Mass Compile with **both** the FPGA Module and the build-only RT subset, manually run [Mass Compile — Windows Container](.github/workflows/masscompile-windows-container.yml) with `fpga_rt_subset` enabled. The action extends the selected worker, verifies both package sets before compiling, and produces its usual Mass Compile report. The resulting image is disposable: it is not pushed to GHCR and does not replace existing worker tags. This does not build an RT executable or a new FPGA bitfile.
 
+Enable `probe_crio_interface_dependencies` in the same workflow to resolve the pinned CompactRIO LabVIEW support and RIO FPGA driver packages on that disposable worker instead of compiling. The `crio-interface-plan` artifact lists what NIPM would install. This mode does not install either interface package or test driver installation.
+
 ### Experimental cRIO container build
 
 In GitHub Actions, manually run [Test cRIO FPGA Build in Windows Container](.github/workflows/test-crio-windows-build.yml). It starts from this repository's existing Windows worker (`:latest`), so use a worker that already includes the STM dependency from [my-app.vipc](./Source/my-app.vipc). The test image exists only for that run; it does not publish or replace any worker tag.

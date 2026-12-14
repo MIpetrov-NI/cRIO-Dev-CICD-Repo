@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('both', 'all', 'rt', 'rt_subset', 'fpga', 'fpga_rt_subset', 'vivado')]
+    [ValidateSet('both', 'all', 'rt', 'rt_subset', 'fpga', 'fpga_rt_subset', 'vivado', 'interface_plan')]
     [string]$PackageSet = 'both',
     [string]$LogDirectory,
     [switch]$VerifyOnly
@@ -18,6 +18,16 @@ function Invoke-Nipkg {
     if ($LASTEXITCODE -ne 0) {
         throw "nipkg $($args -join ' ') failed (exit $LASTEXITCODE)."
     }
+}
+
+if ($PackageSet -eq 'interface_plan') {
+    if ($VerifyOnly) { throw 'interface_plan already runs in simulation mode.' }
+    Invoke-Nipkg feed-add --name=crio-test-compactrio-26-3 'https://download.ni.com/support/nipkg/products/ni-c/ni-compactrio/26.3/released'
+    Invoke-Nipkg update
+    Invoke-Nipkg install --simulate --verbose --accept-eulas -y `
+        'ni-compactrio-labview-support:windows_x64=26.3.0.49339-0+f187' `
+        'ni-rio-fpga-driver:windows_x64=26.3.0.49349-0+f197'
+    return
 }
 
 $packages = @(
