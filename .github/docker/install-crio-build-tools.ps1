@@ -1,7 +1,8 @@
 param(
-    [ValidateSet('both', 'fpga', 'vivado')]
+    [ValidateSet('both', 'all', 'rt', 'fpga', 'vivado')]
     [string]$PackageSet = 'both',
-    [string]$LogDirectory
+    [string]$LogDirectory,
+    [switch]$VerifyOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,15 +15,18 @@ function Invoke-Nipkg {
 }
 
 $packages = @(
+    @{ Set = 'rt'; Id = 'ni-labview-2026-rt-module-en'; Version = '26.1.3.49152-0+f0'; Feed = 'ni-l/ni-labview-2026-rt-module' }
     @{ Set = 'fpga'; Id = 'ni-labview-2026-fpga-module'; Version = '26.1.0.49421-0+f269'; Feed = 'ni-l/ni-labview-2026-fpga-module' }
     @{ Set = 'vivado'; Id = 'ni-vivado-2021.1-cg'; Version = '26.1.0.49239-0+f87'; Feed = 'ni-v/ni-vivado-2021.1-cg' }
 )
-if ($PackageSet -ne 'both') {
+if ($PackageSet -eq 'both') {
+    $packages = @($packages | Where-Object { $_.Set -ne 'rt' })
+} elseif ($PackageSet -ne 'all') {
     $packages = @($packages | Where-Object { $_.Set -eq $PackageSet })
 }
 
 $installOptions = @('--accept-eulas', '-y')
-if ($LogDirectory) {
+if ($LogDirectory -and -not $VerifyOnly) {
     $logStart = [DateTime]::UtcNow
     $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer'
     if (-not (Test-Path -LiteralPath $policy)) {
@@ -33,15 +37,19 @@ if ($LogDirectory) {
 }
 
 try {
-    foreach ($package in $packages) {
-        $feedName = "crio-test-$($package.Id.Replace('.', '-'))"
-        Invoke-Nipkg feed-add "--name=$feedName" "https://download.ni.com/support/nipkg/products/$($package.Feed)/26.1/released"
+    if (-not $VerifyOnly) {
+        foreach ($package in $packages) {
+            $feedName = "crio-test-$($package.Id.Replace('.', '-'))"
+            Invoke-Nipkg feed-add "--name=$feedName" "https://download.ni.com/support/nipkg/products/$($package.Feed)/26.1/released"
+        }
+        Invoke-Nipkg update
+        $pins = @($packages | ForEach-Object { "$($_.Id):windows_x64=$($_.Version)" })
+        Invoke-Nipkg install @installOptions @pins
     }
-    Invoke-Nipkg update
-    $pins = @($packages | ForEach-Object { "$($_.Id):windows_x64=$($_.Version)" })
-    Invoke-Nipkg install @installOptions @pins
-
     $installed = Invoke-Nipkg list-installed
+    if ($LogDirectory) {
+        $installed | Set-Content -LiteralPath (Join-Path $LogDirectory 'installed-packages.txt')
+    }
     foreach ($package in $packages) {
         $id = [regex]::Escape($package.Id)
         $version = [regex]::Escape($package.Version)
@@ -51,7 +59,7 @@ try {
         Write-Host "Verified $($package.Id) $($package.Version) (windows_x64)."
     }
 } finally {
-    if ($LogDirectory) {
+    if ($LogDirectory -and -not $VerifyOnly) {
         $sources = @(
             @{ Path = "$env:LOCALAPPDATA\National Instruments\NI Package Manager\Logs"; Filter = '*.txt'; Name = 'nipm-user' }
             @{ Path = "$env:ProgramData\National Instruments\NI Package Manager\Settings\NIPkgLogs"; Filter = '*.txt'; Name = 'nipm-system' }

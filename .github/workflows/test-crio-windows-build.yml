@@ -4,7 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       diagnose_installs:
-        description: 'Install FPGA Module and Vivado separately and collect installer logs; skip compilation'
+        description: 'Install RT, FPGA, and Vivado separately and collect installer logs; skip compilation'
+        type: boolean
+        default: false
+      probe_rt:
+        description: 'Only probe the RT Module install and collect installer logs'
+        type: boolean
+        default: false
+      include_rt:
+        description: 'Probe RT, then bake and verify RT, FPGA, and Vivado together before the FPGA build'
         type: boolean
         default: false
       mass_compile_fpga_only:
@@ -22,9 +30,9 @@ jobs:
     timeout-minutes: 180
     steps:
       - name: Validate test mode
-        if: inputs.diagnose_installs && inputs.mass_compile_fpga_only
+        if: (inputs.diagnose_installs && (inputs.probe_rt || inputs.include_rt || inputs.mass_compile_fpga_only)) || (inputs.probe_rt && (inputs.include_rt || inputs.mass_compile_fpga_only)) || (inputs.include_rt && inputs.mass_compile_fpga_only)
         shell: pwsh
-        run: throw 'Choose either installer diagnostics or FPGA-only Mass Compile, not both.'
+        run: throw 'Select at most one cRIO test mode.'
 
       - uses: actions/checkout@v7
         with:
@@ -52,25 +60,40 @@ jobs:
           $base = "ghcr.io/$owner/${name}:latest".ToLowerInvariant()
           docker pull $base
           if ($LASTEXITCODE -ne 0) { throw "Could not pull the existing Windows worker: $base" }
-          $imageId = docker image inspect --format '{{.Id}}' $base
+          $image = docker image inspect --format '{{json .}}' $base | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { throw "Could not inspect the pulled Windows worker: $base" }
-          "CRIO_BASE_IMAGE=$base" >> $env:GITHUB_ENV
-          "CRIO_BASE_ID=$imageId" >> $env:GITHUB_ENV
+          $repository = $base -replace ':latest$', ''
+          $digestRef = @($image.RepoDigests | Where-Object { $_ -like "$repository@sha256:*" })
+          if ($digestRef.Count -ne 1 -or $image.Os -ne 'windows' -or $image.Architecture -ne 'amd64') {
+            throw "Expected one registry digest for the Windows x64 worker: $base"
+          }
+          "CRIO_BASE_IMAGE=$($digestRef[0])" >> $env:GITHUB_ENV
+          New-Item -ItemType Directory -Force 'ci-out\crio-test' | Out-Null
+          "Base: $base ($($digestRef[0]), $($image.Id)); OS: $($image.OsVersion)" |
+            Set-Content 'ci-out\crio-test\baseline.txt'
+          docker info --format 'Host OS: {{.OperatingSystem}}; kernel: {{.KernelVersion}}; isolation: {{.Isolation}}' |
+            Add-Content 'ci-out\crio-test\baseline.txt'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not record Windows Docker host information.' }
+          docker run --rm $digestRef[0] powershell -NoProfile -NonInteractive -Command '& nipkg list-installed; exit $LASTEXITCODE' |
+            Set-Content 'ci-out\crio-test\baseline-packages.txt'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not record baseline NI packages.' }
 
-      - name: Diagnose FPGA Module and Vivado in separate containers
-        if: inputs.diagnose_installs
+      - name: Diagnose installers in separate containers
+        if: inputs.diagnose_installs || inputs.probe_rt || inputs.include_rt
         shell: pwsh
+        env:
+          ALL_DIAGNOSTICS: ${{ inputs.diagnose_installs }}
         run: |
           $PSNativeCommandUseErrorActionPreference = $false
           $source = Join-Path $env:GITHUB_WORKSPACE '.github\docker'
           $failed = @()
-          foreach ($package in 'fpga', 'vivado') {
+          $packages = if ($env:ALL_DIAGNOSTICS -eq 'true') { 'rt', 'fpga', 'vivado' } else { 'rt' }
+          foreach ($package in $packages) {
             $logs = New-Item -ItemType Directory -Force "ci-out\crio-test\$package"
-            "Base image: $env:CRIO_BASE_IMAGE ($env:CRIO_BASE_ID)" | Set-Content (Join-Path $logs.FullName 'base-image.txt')
             docker run --rm -m 8GB `
               --mount "type=bind,source=$source,target=C:\crio-scripts,readonly" `
               --mount "type=bind,source=$($logs.FullName),target=C:\install-logs" `
-              $env:CRIO_BASE_ID powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass `
+              $env:CRIO_BASE_IMAGE powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass `
               -File C:\crio-scripts\install-crio-build-tools.ps1 -PackageSet $package -LogDirectory C:\install-logs 2>&1 |
               Tee-Object -FilePath (Join-Path $logs.FullName 'install-console.txt')
             $exitCode = $LASTEXITCODE
@@ -79,16 +102,20 @@ jobs:
           }
           if ($failed.Count) { throw "Installer diagnostics failed for: $($failed -join ', '). See the uploaded logs." }
 
-      - name: Bake and verify selected FPGA packages
-        if: "!inputs.diagnose_installs"
+      - name: Bake and verify selected cRIO packages
+        if: "!inputs.diagnose_installs && !inputs.probe_rt"
         shell: pwsh
         env:
-          CRIO_PACKAGE_SET: ${{ inputs.mass_compile_fpga_only && 'fpga' || 'both' }}
+          CRIO_PACKAGE_SET: ${{ inputs.include_rt && 'all' || (inputs.mass_compile_fpga_only && 'fpga' || 'both') }}
         run: |
           docker build -m 8GB --build-arg "WINDOWS_WORKER_IMAGE=$env:CRIO_BASE_IMAGE" `
             --build-arg "CRIO_PACKAGE_SET=$env:CRIO_PACKAGE_SET" `
             --file .github/docker/crio-build-test.Dockerfile --tag crio-build-test .github/docker
           if ($LASTEXITCODE -ne 0) { throw 'Experimental cRIO worker bake failed.' }
+          docker run --rm --mount "type=bind,source=$env:GITHUB_WORKSPACE\ci-out\crio-test,target=C:\install-logs" `
+            crio-build-test powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass `
+            -File C:\install-crio-build-tools.ps1 -PackageSet $env:CRIO_PACKAGE_SET -VerifyOnly -LogDirectory C:\install-logs
+          if ($LASTEXITCODE -ne 0) { throw 'The baked cRIO image did not retain the required packages.' }
 
       - name: Run Mass Compile with only the FPGA Module added
         if: inputs.mass_compile_fpga_only
@@ -103,7 +130,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "LabVIEW Mass Compile failed (exit $LASTEXITCODE). See the uploaded report." }
 
       - name: Compile Fpga.Main and check for a fresh bitfile
-        if: "!inputs.diagnose_installs && !inputs.mass_compile_fpga_only"
+        if: "!inputs.diagnose_installs && !inputs.probe_rt && !inputs.mass_compile_fpga_only"
         shell: pwsh
         run: |
           $bitfile = 'Source\FPGA Bitfiles\Fpga.Main.Bitfile.lvbitx'
@@ -127,6 +154,8 @@ jobs:
             throw 'Fpga.Main did not produce a new bitfile at the configured destination.'
           }
           Copy-Item -LiteralPath $bitfile -Destination 'ci-out\crio-test'
+          $hash = (Get-FileHash -LiteralPath $bitfile -Algorithm SHA256).Hash
+          "$hash  Fpga.Main.Bitfile.lvbitx" | Set-Content 'ci-out\crio-test\SHA256SUMS.txt'
 
       - name: Upload cRIO build results
         if: always()
