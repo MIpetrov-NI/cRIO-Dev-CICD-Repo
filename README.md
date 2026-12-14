@@ -11,6 +11,8 @@ LabVIEW CI runs on every pull request. See the [**CI dashboard**](https://mipetr
 
 [Build LabVIEW CI Image](.github/workflows/build-labview-image.yml) bakes and verifies the pinned LabVIEW 2026 FPGA Module after installing the normal VIPC dependencies, including STM. Run it in `replace` mode to update the default tags used by dashboard actions; actions pinned to another tag are unchanged. The full [Dragon manifest](./Source/LV%20Project.dragon) remains unselected for worker staging: this bake does not install the RT Module or Vivado, and it does not establish that either project VI compiles.
 
+To try Mass Compile with **both** the FPGA Module and the build-only RT subset, manually run [Mass Compile — Windows Container](.github/workflows/masscompile-windows-container.yml) with `fpga_rt_subset` enabled. The action extends the selected worker, verifies both package sets before compiling, and produces its usual Mass Compile report. The resulting image is disposable: it is not pushed to GHCR and does not replace existing worker tags. This does not build an RT executable or a new FPGA bitfile.
+
 ### Experimental cRIO container build
 
 In GitHub Actions, manually run [Test cRIO FPGA Build in Windows Container](.github/workflows/test-crio-windows-build.yml). It starts from this repository's existing Windows worker (`:latest`), so use a worker that already includes the STM dependency from [my-app.vipc](./Source/my-app.vipc). The test image exists only for that run; it does not publish or replace any worker tag.

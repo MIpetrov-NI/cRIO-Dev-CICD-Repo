@@ -1,11 +1,17 @@
 param(
-    [ValidateSet('both', 'all', 'rt', 'rt_subset', 'fpga', 'vivado')]
+    [ValidateSet('both', 'all', 'rt', 'rt_subset', 'fpga', 'fpga_rt_subset', 'vivado')]
     [string]$PackageSet = 'both',
     [string]$LogDirectory,
     [switch]$VerifyOnly
 )
 
 $ErrorActionPreference = 'Stop'
+
+if ($PackageSet -eq 'fpga_rt_subset') {
+    & $PSCommandPath -PackageSet fpga -VerifyOnly:$VerifyOnly
+    & $PSCommandPath -PackageSet rt_subset -VerifyOnly:$VerifyOnly -LogDirectory $LogDirectory
+    return
+}
 
 function Invoke-Nipkg {
     & nipkg @args
