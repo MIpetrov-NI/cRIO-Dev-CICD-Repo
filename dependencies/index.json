@@ -1,8 +1,26 @@
 {
   "schema": 1,
   "repo": "MIpetrov-NI/cRIO-Dev-CICD-Repo",
-  "sha": "80406441b883336e6be882bfcaf6f62567fd2c4a",
+  "sha": "7e11610d8983614da1f5e38d457667cdd7761bc1",
   "revisions": [
+    {
+      "sha": "7e11610d8983614da1f5e38d457667cdd7761bc1",
+      "short": "7e11610",
+      "message": "Update README ",
+      "author": "Milena",
+      "date": "2026-12-14T21:55:41Z",
+      "project": false,
+      "dep_only": false
+    },
+    {
+      "sha": "85dd209776dd9aa405eb74e640c496f755894366",
+      "short": "85dd209",
+      "message": "Simulate CompactRIO interface dependencies on the Windows worker",
+      "author": "MIpetrov-NI",
+      "date": "2026-12-14T21:50:54Z",
+      "project": false,
+      "dep_only": false
+    },
     {
       "sha": "80406441b883336e6be882bfcaf6f62567fd2c4a",
       "short": "8040644",
