@@ -11,6 +11,10 @@ on:
         description: 'Only probe the RT Module install and collect installer logs'
         type: boolean
         default: false
+      probe_rt_subset:
+        description: 'Simulate the RT component subset; install only if it avoids NI-VISA Shared Components'
+        type: boolean
+        default: false
       include_rt:
         description: 'Probe RT, then bake and verify RT, FPGA, and Vivado together before the FPGA build'
         type: boolean
@@ -30,9 +34,14 @@ jobs:
     timeout-minutes: 180
     steps:
       - name: Validate test mode
-        if: (inputs.diagnose_installs && (inputs.probe_rt || inputs.include_rt || inputs.mass_compile_fpga_only)) || (inputs.probe_rt && (inputs.include_rt || inputs.mass_compile_fpga_only)) || (inputs.include_rt && inputs.mass_compile_fpga_only)
         shell: pwsh
-        run: throw 'Select at most one cRIO test mode.'
+        env:
+          SELECTED_MODES: ${{ toJSON(inputs) }}
+        run: |
+          $modes = $env:SELECTED_MODES | ConvertFrom-Json -AsHashtable
+          if (@($modes.Values | Where-Object { $_ -eq $true }).Count -gt 1) {
+            throw 'Select at most one cRIO test mode.'
+          }
 
       - uses: actions/checkout@v7
         with:
@@ -79,15 +88,18 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Could not record baseline NI packages.' }
 
       - name: Diagnose installers in separate containers
-        if: inputs.diagnose_installs || inputs.probe_rt || inputs.include_rt
+        if: inputs.diagnose_installs || inputs.probe_rt || inputs.probe_rt_subset || inputs.include_rt
         shell: pwsh
         env:
           ALL_DIAGNOSTICS: ${{ inputs.diagnose_installs }}
+          RT_SUBSET: ${{ inputs.probe_rt_subset }}
         run: |
           $PSNativeCommandUseErrorActionPreference = $false
           $source = Join-Path $env:GITHUB_WORKSPACE '.github\docker'
           $failed = @()
-          $packages = if ($env:ALL_DIAGNOSTICS -eq 'true') { 'rt', 'fpga', 'vivado' } else { 'rt' }
+          $packages = if ($env:ALL_DIAGNOSTICS -eq 'true') { 'rt', 'fpga', 'vivado' }
+            elseif ($env:RT_SUBSET -eq 'true') { 'rt_subset' }
+            else { 'rt' }
           foreach ($package in $packages) {
             $logs = New-Item -ItemType Directory -Force "ci-out\crio-test\$package"
             docker run --rm -m 8GB `
@@ -103,7 +115,7 @@ jobs:
           if ($failed.Count) { throw "Installer diagnostics failed for: $($failed -join ', '). See the uploaded logs." }
 
       - name: Bake and verify selected cRIO packages
-        if: "!inputs.diagnose_installs && !inputs.probe_rt"
+        if: "!inputs.diagnose_installs && !inputs.probe_rt && !inputs.probe_rt_subset"
         shell: pwsh
         env:
           CRIO_PACKAGE_SET: ${{ inputs.include_rt && 'all' || (inputs.mass_compile_fpga_only && 'fpga' || 'both') }}
@@ -130,7 +142,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "LabVIEW Mass Compile failed (exit $LASTEXITCODE). See the uploaded report." }
 
       - name: Compile Fpga.Main and check for a fresh bitfile
-        if: "!inputs.diagnose_installs && !inputs.probe_rt && !inputs.mass_compile_fpga_only"
+        if: "!inputs.diagnose_installs && !inputs.probe_rt && !inputs.probe_rt_subset && !inputs.mass_compile_fpga_only"
         shell: pwsh
         run: |
           $bitfile = 'Source\FPGA Bitfiles\Fpga.Main.Bitfile.lvbitx'

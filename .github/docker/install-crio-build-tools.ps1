@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('both', 'all', 'rt', 'fpga', 'vivado')]
+    [ValidateSet('both', 'all', 'rt', 'rt_subset', 'fpga', 'vivado')]
     [string]$PackageSet = 'both',
     [string]$LogDirectory,
     [switch]$VerifyOnly
@@ -19,7 +19,14 @@ $packages = @(
     @{ Set = 'fpga'; Id = 'ni-labview-2026-fpga-module'; Version = '26.1.0.49421-0+f269'; Feed = 'ni-l/ni-labview-2026-fpga-module' }
     @{ Set = 'vivado'; Id = 'ni-vivado-2021.1-cg'; Version = '26.1.0.49239-0+f87'; Feed = 'ni-v/ni-vivado-2021.1-cg' }
 )
-if ($PackageSet -eq 'both') {
+if ($PackageSet -eq 'rt_subset') {
+    $rtFeed = ($packages | Where-Object { $_.Set -eq 'rt' }).Feed
+    $packages = @(
+        @{ Id = 'ni-lvrt-26.1.0-linux-labview-support'; Version = '26.1.0.49357-0+f205'; Feed = $rtFeed }
+        @{ Id = 'ni-labview-2026-rt-module-providers-en'; Version = '26.1.0.49365-0+f213'; Feed = $rtFeed }
+        @{ Id = 'ni-labview-2026-rt-module-lic'; Version = '26.1.0.49353-0+f201'; Feed = $rtFeed }
+    )
+} elseif ($PackageSet -eq 'both') {
     $packages = @($packages | Where-Object { $_.Set -ne 'rt' })
 } elseif ($PackageSet -ne 'all') {
     $packages = @($packages | Where-Object { $_.Set -eq $PackageSet })
@@ -38,17 +45,37 @@ if ($LogDirectory -and -not $VerifyOnly) {
 
 try {
     if (-not $VerifyOnly) {
-        foreach ($package in $packages) {
+        foreach ($package in ($packages | Sort-Object -Property { $_.Feed } -Unique)) {
             $feedName = "crio-test-$($package.Id.Replace('.', '-'))"
             Invoke-Nipkg feed-add "--name=$feedName" "https://download.ni.com/support/nipkg/products/$($package.Feed)/26.1/released"
         }
         Invoke-Nipkg update
         $pins = @($packages | ForEach-Object { "$($_.Id):windows_x64=$($_.Version)" })
+        if ($PackageSet -eq 'rt_subset') {
+            $baseline = Invoke-Nipkg list-installed
+            if ($baseline -match '^ni-visa-shared-components\s') {
+                throw 'The worker already has NI-VISA Shared Components; it cannot prove the subset works without them.'
+            }
+            $plan = Invoke-Nipkg install --simulate @installOptions @pins
+            $plan | Write-Output
+            if ($LogDirectory) {
+                $plan | Set-Content -LiteralPath (Join-Path $LogDirectory 'transaction-plan.txt')
+            }
+            if ($plan -match '\bni-visa-shared-components\b') {
+                throw 'The RT subset still resolves NI-VISA Shared Components. No package install was attempted.'
+            }
+            if (-not ($plan -match '^\s*The following packages will be installed:')) {
+                throw 'NIPM did not report an install transaction for the RT subset. No package install was attempted.'
+            }
+        }
         Invoke-Nipkg install @installOptions @pins
     }
     $installed = Invoke-Nipkg list-installed
     if ($LogDirectory) {
         $installed | Set-Content -LiteralPath (Join-Path $LogDirectory 'installed-packages.txt')
+    }
+    if ($PackageSet -eq 'rt_subset' -and ($installed -match '^ni-visa-shared-components\s')) {
+        throw 'NI-VISA Shared Components appeared in the resulting inventory; the RT subset did not avoid it.'
     }
     foreach ($package in $packages) {
         $id = [regex]::Escape($package.Id)
