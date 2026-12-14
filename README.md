@@ -7,8 +7,6 @@
 
 LabVIEW CI runs on every pull request. See the [**CI dashboard**](https://mipetrov-ni.github.io/cRIO-Dev-CICD-Repo/) for build status, VI Analyzer results, VI diffs, and mass-compile reports.
 
-Windows Mass Compile scans only [Source](./Source), not the repository's CI tooling VIs.
-
 ### cRIO FPGA support in the Windows worker
 
 [Build LabVIEW CI Image](.github/workflows/build-labview-image.yml) bakes and verifies the pinned LabVIEW 2026 FPGA Module after installing the normal VIPC dependencies, including STM. Run it in `replace` mode to update the default tags used by dashboard actions; actions pinned to another tag are unchanged. The full [Dragon manifest](./Source/LV%20Project.dragon) remains unselected for worker staging: this bake does not install the RT Module or Vivado, and it does not establish that either project VI compiles.
