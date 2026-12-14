@@ -1,8 +1,17 @@
 {
   "schema": 1,
   "repo": "MIpetrov-NI/cRIO-Dev-CICD-Repo",
-  "sha": "1f596efee6e3f182fb15b57a06bf8b95823a63d8",
+  "sha": "80406441b883336e6be882bfcaf6f62567fd2c4a",
   "revisions": [
+    {
+      "sha": "80406441b883336e6be882bfcaf6f62567fd2c4a",
+      "short": "8040644",
+      "message": "Limit Windows Mass Compile to application source",
+      "author": "MIpetrov-NI",
+      "date": "2026-12-14T19:31:55Z",
+      "project": false,
+      "dep_only": false
+    },
     {
       "sha": "1f596efee6e3f182fb15b57a06bf8b95823a63d8",
       "short": "1f596ef",
