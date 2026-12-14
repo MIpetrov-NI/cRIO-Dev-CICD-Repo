@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Runs LabVIEW Mass Compile on the workspace, then generates an HTML report.
+    Runs LabVIEW Mass Compile on the workspace's Source directory, then generates an HTML report.
 
 .PARAMETER WorkspaceRoot
     Absolute path inside the container to the project root.
@@ -55,6 +55,11 @@ function Resolve-LabVIEWCLI([string]$LabVIEWExePath) {
   throw "LabVIEWCLI not found on PATH and not found beside LabVIEW.exe ('$candidate')."
 }
 
+$SourceRoot = Join-Path $WorkspaceRoot 'Source'
+if (-not (Test-Path -LiteralPath $SourceRoot -PathType Container)) {
+    throw "Mass Compile source directory not found: $SourceRoot"
+}
+$SourceRoot = (Get-Item -LiteralPath $SourceRoot).FullName
 $LabVIEWPath = Resolve-LabVIEWPath $LabVIEWPath
 $CliExe  = Resolve-LabVIEWCLI $LabVIEWPath
 $LogFile = Join-Path $ReportDir 'masscompile.log'
@@ -63,7 +68,7 @@ $HtmlOut = Join-Path $ReportDir 'index.html'
 New-Item -ItemType Directory -Force -Path $ReportDir | Out-Null
 
 Write-Host "=== Mass Compile ==="
-Write-Host "  Workspace : $WorkspaceRoot"
+Write-Host "  Source    : $SourceRoot"
 Write-Host "  LabVIEW   : $LabVIEWPath"
 Write-Host "  CLI       : $CliExe"
 Write-Host ""
@@ -81,7 +86,7 @@ $ErrorActionPreference = 'Continue'
 & $CliExe `
     -LogToConsole       TRUE `
     -OperationName      MassCompile `
-    -DirectoryToCompile $WorkspaceRoot `
+    -DirectoryToCompile $SourceRoot `
     -LabVIEWPath        $LabVIEWPath `
     -Headless `
     2>&1 | Tee-Object -FilePath $LogFile
@@ -99,22 +104,21 @@ $ErrorActionPreference = 'Continue'
 # compile cleanly, while only the ones that do are flagged "### Bad VI/subVI ...
 # Path=...". So instead of a binary pass/fail, report the percentage of project VIs
 # that compiled.
-#   Denominator: every .vi under the workspace except the CI tooling in .github.
+#   Denominator: every .vi under Source.
 #   Failures:    unique project VI paths flagged bad in the log. The log is UTF-16
 #                and LabVIEW hard-wraps long lines, so a captured Path may contain
 #                embedded newlines — strip them before de-duping.
 $LogText = Get-Content $LogFile -Raw -ErrorAction SilentlyContinue
 if ([string]::IsNullOrEmpty($LogText)) { $LogText = '(no output captured)' }
 
-$AllVIs = @(Get-ChildItem -LiteralPath $WorkspaceRoot -Recurse -File -Filter '*.vi' -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -notmatch '(?i)\\\.github\\' })
+$AllVIs = @(Get-ChildItem -LiteralPath $SourceRoot -Recurse -File -Filter '*.vi')
 $TotalVIs = $AllVIs.Count
 
-$wsPrefix = ($WorkspaceRoot.TrimEnd('\') + '\').ToLowerInvariant()
+$sourcePrefix = ($SourceRoot.TrimEnd('\') + '\').ToLowerInvariant()
 $BadSet = New-Object 'System.Collections.Generic.HashSet[string]'
 foreach ($m in [regex]::Matches($LogText, 'Path="([^"]+)"')) {
     $p = ($m.Groups[1].Value -replace '[\r\n]', '').ToLowerInvariant()
-    if ($p.EndsWith('.vi') -and $p.StartsWith($wsPrefix) -and ($p -notmatch '\\\.github\\')) {
+    if ($p.EndsWith('.vi') -and $p.StartsWith($sourcePrefix)) {
         [void]$BadSet.Add($p)
     }
 }
