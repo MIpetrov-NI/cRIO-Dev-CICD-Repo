@@ -50,18 +50,23 @@ if ($LogDirectory -and -not $VerifyOnly) {
 }
 
 try {
-    if (-not $VerifyOnly) {
-        foreach ($package in ($packages | Sort-Object -Property { $_.Feed } -Unique)) {
+        $installed = Invoke-Nipkg list-installed
+        if ($PackageSet -eq 'rt_subset' -and ($installed -match '^ni-visa-shared-components\s')) {
+            throw 'The worker already has NI-VISA Shared Components; it cannot prove the subset works without them.'
+        }
+        $missing = @($packages | Where-Object {
+            $id = [regex]::Escape($_.Id)
+            $version = [regex]::Escape($_.Version)
+            -not ($installed -cmatch "^$id`t$version`twindows_x64(?:`t|$)")
+        })
+        if (-not $VerifyOnly -and $missing.Count -gt 0) {
+            foreach ($package in ($missing | Sort-Object -Property { $_.Feed } -Unique)) {
             $feedName = "crio-test-$($package.Id.Replace('.', '-'))"
             Invoke-Nipkg feed-add "--name=$feedName" "https://download.ni.com/support/nipkg/products/$($package.Feed)/26.1/released"
         }
         Invoke-Nipkg update
         $pins = @($packages | ForEach-Object { "$($_.Id):windows_x64=$($_.Version)" })
         if ($PackageSet -eq 'rt_subset') {
-            $baseline = Invoke-Nipkg list-installed
-            if ($baseline -match '^ni-visa-shared-components\s') {
-                throw 'The worker already has NI-VISA Shared Components; it cannot prove the subset works without them.'
-            }
             $plan = Invoke-Nipkg install --simulate @installOptions @pins
             $plan | Write-Output
             if ($LogDirectory) {
@@ -75,8 +80,8 @@ try {
             }
         }
         Invoke-Nipkg install @installOptions @pins
+        $installed = Invoke-Nipkg list-installed
     }
-    $installed = Invoke-Nipkg list-installed
     if ($LogDirectory) {
         $installed | Set-Content -LiteralPath (Join-Path $LogDirectory 'installed-packages.txt')
     }
