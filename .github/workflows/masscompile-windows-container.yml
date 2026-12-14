@@ -33,6 +33,10 @@ on:
         description: 'On the disposable FPGA + RT worker, simulate the CompactRIO interface packages instead of compiling'
         type: boolean
         default: false
+      install_crio_interfaces:
+        description: 'Install the two pinned CompactRIO interface packages on the disposable FPGA + RT worker, then Mass Compile'
+        type: boolean
+        default: false
 
 env:
   LABVIEW_CONTAINER_IMAGE: nationalinstruments/labview:latest-windows
@@ -110,7 +114,7 @@ jobs:
         run: |
           git fetch --no-tags origin "${{ github.event.repository.default_branch }}"
           git checkout FETCH_HEAD -- .github/labview .github/workflows .github/actions/publish-gh-pages
-          if [ "${{ inputs.fpga_rt_subset || inputs.probe_crio_interface_dependencies }}" = "true" ]; then
+          if [ "${{ inputs.fpga_rt_subset || inputs.probe_crio_interface_dependencies || inputs.install_crio_interfaces }}" = "true" ]; then
             git checkout FETCH_HEAD -- .github/docker/crio-build-test.Dockerfile .github/docker/install-crio-build-tools.ps1
           fi
 
@@ -194,7 +198,7 @@ jobs:
         continue-on-error: true
 
       - name: Build and verify disposable FPGA + RT subset worker
-        if: (inputs.fpga_rt_subset || inputs.probe_crio_interface_dependencies) && steps.pull.outcome == 'success'
+        if: (inputs.fpga_rt_subset || inputs.probe_crio_interface_dependencies || inputs.install_crio_interfaces) && steps.pull.outcome == 'success'
         shell: pwsh
         run: |
           $base = docker image inspect --format '{{index .RepoDigests 0}}' $env:LABVIEW_CONTAINER_IMAGE
@@ -227,6 +231,38 @@ jobs:
         with:
           name: crio-interface-plan
           path: ci-out/crio-interface-plan/
+          if-no-files-found: ignore
+
+      - name: Install and verify CompactRIO interfaces in a disposable worker
+        if: inputs.install_crio_interfaces && !inputs.probe_crio_interface_dependencies && steps.pull.outcome == 'success'
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $logs = New-Item -ItemType Directory -Force 'ci-out\crio-interfaces'
+          try {
+            docker run --name crio-interface-install -m 8GB `
+              --mount "type=bind,source=$($logs.FullName),target=C:\install-logs" `
+              $env:LABVIEW_CONTAINER_IMAGE powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass `
+              -File C:\install-crio-build-tools.ps1 -PackageSet interfaces -LogDirectory C:\install-logs 2>&1 |
+              Tee-Object -FilePath (Join-Path $logs.FullName 'install-console.txt')
+            if ($LASTEXITCODE -ne 0) { throw 'CompactRIO interface installation failed. See the installer logs.' }
+            docker commit crio-interface-install crio-masscompile-interfaces
+            if ($LASTEXITCODE -ne 0) { throw 'Could not save the disposable CompactRIO image.' }
+          } finally {
+            docker rm crio-interface-install
+          }
+          docker run --rm crio-masscompile-interfaces powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass `
+            -File C:\install-crio-build-tools.ps1 -PackageSet interfaces -VerifyOnly 2>&1 |
+            Tee-Object -FilePath (Join-Path $logs.FullName 'image-verification.txt')
+          if ($LASTEXITCODE -ne 0) { throw 'The disposable image did not retain the CompactRIO interface packages and files.' }
+          'LABVIEW_CONTAINER_IMAGE=crio-masscompile-interfaces' >> $env:GITHUB_ENV
+
+      - name: Upload CompactRIO interface installer logs
+        if: always() && inputs.install_crio_interfaces && !inputs.probe_crio_interface_dependencies
+        uses: actions/upload-artifact@v7
+        with:
+          name: crio-interface-install
+          path: ci-out/crio-interfaces/
           if-no-files-found: ignore
 
       - name: Run Mass Compile inside container

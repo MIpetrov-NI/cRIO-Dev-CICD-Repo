@@ -15,6 +15,8 @@ To try Mass Compile with **both** the FPGA Module and the build-only RT subset, 
 
 Enable `probe_crio_interface_dependencies` in the same workflow to resolve the pinned CompactRIO LabVIEW support and RIO FPGA driver packages on that disposable worker instead of compiling. The `crio-interface-plan` artifact lists what NIPM would install. This mode does not install either interface package or test driver installation.
 
+Enable `install_crio_interfaces` (without simulation mode) to request a real installation of `ni-compactrio-labview-support` and `ni-rio-fpga-driver` at their pinned versions. NIPM still installs required dependencies, but not recommended packages. Mass Compile runs against `Source` only after a fresh container verifies the two packages and interface files. Installer diagnostics are uploaded even on failure. No worker tags are changed.
+
 ### Experimental cRIO container build
 
 In GitHub Actions, manually run [Test cRIO FPGA Build in Windows Container](.github/workflows/test-crio-windows-build.yml). It starts from this repository's existing Windows worker (`:latest`), so use a worker that already includes the STM dependency from [my-app.vipc](./Source/my-app.vipc). The test image exists only for that run; it does not publish or replace any worker tag.

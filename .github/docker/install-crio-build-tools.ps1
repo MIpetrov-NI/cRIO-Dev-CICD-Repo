@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('both', 'all', 'rt', 'rt_subset', 'fpga', 'fpga_rt_subset', 'vivado', 'interface_plan')]
+    [ValidateSet('both', 'all', 'rt', 'rt_subset', 'fpga', 'fpga_rt_subset', 'vivado', 'interface_plan', 'interfaces')]
     [string]$PackageSet = 'both',
     [string]$LogDirectory,
     [switch]$VerifyOnly
@@ -20,22 +20,20 @@ function Invoke-Nipkg {
     }
 }
 
-if ($PackageSet -eq 'interface_plan') {
-    if ($VerifyOnly) { throw 'interface_plan already runs in simulation mode.' }
-    Invoke-Nipkg feed-add --name=crio-test-compactrio-26-3 'https://download.ni.com/support/nipkg/products/ni-c/ni-compactrio/26.3/released'
-    Invoke-Nipkg update
-    Invoke-Nipkg install --simulate --verbose --accept-eulas -y `
-        'ni-compactrio-labview-support:windows_x64=26.3.0.49339-0+f187' `
-        'ni-rio-fpga-driver:windows_x64=26.3.0.49349-0+f197'
-    return
-}
-
+$feedRelease = '26.1'
 $packages = @(
     @{ Set = 'rt'; Id = 'ni-labview-2026-rt-module-en'; Version = '26.1.3.49152-0+f0'; Feed = 'ni-l/ni-labview-2026-rt-module' }
     @{ Set = 'fpga'; Id = 'ni-labview-2026-fpga-module'; Version = '26.1.0.49421-0+f269'; Feed = 'ni-l/ni-labview-2026-fpga-module' }
     @{ Set = 'vivado'; Id = 'ni-vivado-2021.1-cg'; Version = '26.1.0.49239-0+f87'; Feed = 'ni-v/ni-vivado-2021.1-cg' }
 )
-if ($PackageSet -eq 'rt_subset') {
+if ($PackageSet -in 'interfaces', 'interface_plan') {
+    if ($PackageSet -eq 'interface_plan' -and $VerifyOnly) { throw 'interface_plan already runs in simulation mode.' }
+    $feedRelease = '26.3'
+    $packages = @(
+        @{ Id = 'ni-compactrio-labview-support'; Version = '26.3.0.49339-0+f187'; Feed = 'ni-c/ni-compactrio' }
+        @{ Id = 'ni-rio-fpga-driver'; Version = '26.3.0.49349-0+f197'; Feed = 'ni-c/ni-compactrio' }
+    )
+} elseif ($PackageSet -eq 'rt_subset') {
     $rtFeed = ($packages | Where-Object { $_.Set -eq 'rt' }).Feed
     $packages = @(
         @{ Id = 'ni-lvrt-26.1.0-linux-labview-support'; Version = '26.1.0.49357-0+f205'; Feed = $rtFeed }
@@ -60,22 +58,26 @@ if ($LogDirectory -and -not $VerifyOnly) {
 }
 
 try {
-        $installed = Invoke-Nipkg list-installed
-        if ($PackageSet -eq 'rt_subset' -and ($installed -match '^ni-visa-shared-components\s')) {
-            throw 'The worker already has NI-VISA Shared Components; it cannot prove the subset works without them.'
-        }
-        $missing = @($packages | Where-Object {
-            $id = [regex]::Escape($_.Id)
-            $version = [regex]::Escape($_.Version)
-            -not ($installed -cmatch "^$id`t$version`twindows_x64(?:`t|$)")
-        })
-        if (-not $VerifyOnly -and $missing.Count -gt 0) {
-            foreach ($package in ($missing | Sort-Object -Property { $_.Feed } -Unique)) {
+    $installed = Invoke-Nipkg list-installed
+    if ($PackageSet -eq 'rt_subset' -and ($installed -match '^ni-visa-shared-components\s')) {
+        throw 'The worker already has NI-VISA Shared Components; it cannot prove the subset works without them.'
+    }
+    $missing = @($packages | Where-Object {
+        $id = [regex]::Escape($_.Id)
+        $version = [regex]::Escape($_.Version)
+        -not ($installed -cmatch "^$id`t$version`twindows_x64(?:`t|$)")
+    })
+    if (-not $VerifyOnly -and $missing.Count -gt 0) {
+        foreach ($package in ($missing | Sort-Object -Property { $_.Feed } -Unique)) {
             $feedName = "crio-test-$($package.Id.Replace('.', '-'))"
-            Invoke-Nipkg feed-add "--name=$feedName" "https://download.ni.com/support/nipkg/products/$($package.Feed)/26.1/released"
+            Invoke-Nipkg feed-add "--name=$feedName" "https://download.ni.com/support/nipkg/products/$($package.Feed)/$feedRelease/released"
         }
         Invoke-Nipkg update
         $pins = @($packages | ForEach-Object { "$($_.Id):windows_x64=$($_.Version)" })
+        if ($PackageSet -eq 'interface_plan') {
+            Invoke-Nipkg install --simulate @installOptions @pins
+            return
+        }
         if ($PackageSet -eq 'rt_subset') {
             $plan = Invoke-Nipkg install --simulate @installOptions @pins
             $plan | Write-Output
@@ -105,6 +107,18 @@ try {
             throw "Installed inventory is missing $($package.Id) $($package.Version) (windows_x64)."
         }
         Write-Host "Verified $($package.Id) $($package.Version) (windows_x64)."
+    }
+    if ($PackageSet -eq 'interfaces') {
+        $interfaceVI = 'C:\Program Files\National Instruments\LabVIEW 2026\vi.lib\FPGAPlugInAG\cRIO-9047\niLvFpga_Open_cRIO-9047.vi'
+        if (-not (Test-Path -LiteralPath $interfaceVI -PathType Leaf)) {
+            throw "CompactRIO interface VI not found at its LabVIEW 2026 x64 path: $interfaceVI"
+        }
+        Write-Host "Verified interface VI: $interfaceVI"
+        $dllRoots = @("$env:SystemRoot\System32", "$env:ProgramFiles\National Instruments", "$env:ProgramFiles\IVI Foundation")
+        $interfaceDLL = Get-ChildItem -LiteralPath ($dllRoots | Where-Object { Test-Path -LiteralPath $_ }) `
+            -Filter 'NiFpgaLv.dll' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $interfaceDLL) { throw 'NiFpgaLv.dll was not found in the x64 Windows or NI installation directories.' }
+        Write-Host "Verified interface DLL: $($interfaceDLL.FullName)"
     }
 } finally {
     if ($LogDirectory -and -not $VerifyOnly) {
