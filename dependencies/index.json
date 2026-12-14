@@ -1,8 +1,17 @@
 {
   "schema": 1,
   "repo": "MIpetrov-NI/cRIO-Dev-CICD-Repo",
-  "sha": "7e11610d8983614da1f5e38d457667cdd7761bc1",
+  "sha": "17a462c887beda0d69aa8a124f6f7f594012cd1b",
   "revisions": [
+    {
+      "sha": "17a462c887beda0d69aa8a124f6f7f594012cd1b",
+      "short": "17a462c",
+      "message": "Qualify CompactRIO interface packages before Mass Compile",
+      "author": "MIpetrov-NI",
+      "date": "2026-12-14T23:07:09Z",
+      "project": false,
+      "dep_only": false
+    },
     {
       "sha": "7e11610d8983614da1f5e38d457667cdd7761bc1",
       "short": "7e11610",
